@@ -17,14 +17,20 @@ on_source = ['vim-lsp']
 repo = 'mattn/vim-lsp-settings'
 
 # ====================
-# 補完 (InsertEnter時)
+# Denops・補完 (InsertEnter / CmdlineEnter時)
 # ====================
+[[plugins]]
+if = "executable('deno')"
+on_source = ['ddc.vim']
+repo = 'vim-denops/denops.vim'
+
 [[plugins]]
 depends = ['denops.vim']
 hook_source = '''
   source ~/.vim/rc/completion.vim
 '''
-on_event = 'InsertEnter'
+if = "executable('deno')"
+on_event = ['InsertEnter', 'CmdlineEnter']
 repo = 'Shougo/ddc.vim'
 
 [[plugins]]
@@ -66,10 +72,6 @@ repo = 'tani/ddc-fuzzy'
 
 [[plugins]]
 on_source = ['ddc.vim']
-repo = 'Shougo/ddc-matcher_head'
-
-[[plugins]]
-on_source = ['ddc.vim']
 repo = 'Shougo/ddc-sorter_rank'
 
 [[plugins]]
@@ -77,14 +79,15 @@ on_source = ['ddc.vim']
 repo = 'Shougo/ddc-converter_remove_overlap'
 
 # ====================
-# スニペット (InsertEnter時)
+# スニペット・入力補助 (InsertEnter時)
 # ====================
 [[plugins]]
 hook_source = '''
   let g:neosnippet#enable_snipmate_compatibility = 1
   let g:neosnippet#enable_completed_snippet = 1
-  imap <expr><C-k> neosnippet#expandable_or_jumpable() ?"\<Plug>(neosnippet_expand_or_jump)" : ""
-  smap <expr><C-k> neosnippet#expandable_or_jumpable() ?"\<Plug>(neosnippet_expand_or_jump)" : ""
+  let g:neosnippet#expand_word_boundary = 1
+  imap <expr><C-k> neosnippet#expandable_or_jumpable() ? "\<Plug>(neosnippet_expand_or_jump)" : ""
+  smap <expr><C-k> neosnippet#expandable_or_jumpable() ? "\<Plug>(neosnippet_expand_or_jump)" : ""
 '''
 on_event = 'InsertEnter'
 repo = 'Shougo/neosnippet.vim'
@@ -94,22 +97,11 @@ on_source = ['neosnippet.vim']
 repo = 'Shougo/neosnippet-snippets'
 
 [[plugins]]
-hook_source = '''
-  let g:echodoc#enable_at_startup = 1
-  let g:echodoc#type = 'echo'
-'''
-on_event = 'InsertEnter'
-repo = 'Shougo/echodoc.vim'
-
-# ====================
-# 入力補助 (InsertEnter時)
-# ====================
-[[plugins]]
 on_event = 'InsertEnter'
 repo = 'jiangmiao/auto-pairs'
 
 # ====================
-# FZF (コマンド実行時)
+# FZF (コマンド・マップ実行時)
 # ====================
 [[plugins]]
 build = './install --all'
@@ -117,6 +109,7 @@ hook_add = '''
   source ~/.vim/rc/fzf.vim
 '''
 on_cmd = ['Files', 'Rg', 'Buffers', 'History', 'BLines', 'Marks']
+on_map = ['<plug>(fzf-complete-path)']
 repo = 'junegunn/fzf'
 
 [[plugins]]
@@ -138,35 +131,42 @@ on_cmd = ['Fern']
 repo = 'lambdalisue/fern.vim'
 
 # ====================
-# Git操作 (コマンド実行時)
+# Git差分表示
 # ====================
 [[plugins]]
-on_cmd = ['Git', 'Gstatus', 'Gcommit', 'Gdiff', 'Gblame', 'Glog']
-repo = 'tpope/vim-fugitive'
+hook_add = '''
+  let g:gitgutter_highlight_lines = 0
+'''
+on_event = ['BufReadPost', 'BufNewFile']
+repo = 'airblade/vim-gitgutter'
 
 # ====================
 # 編集補助 (キー入力時)
 # ====================
-[[plugins]]
-on_map = ['<Plug>(sandwich-']
-repo = 'machakann/vim-sandwich'
-
 [[plugins]]
 on_map = ['gc', 'gcc']
 repo = 'tomtom/tcomment_vim'
 
 [[plugins]]
 hook_add = '''
-  xmap ga <Plug>(EasyAlign)
-  nmap ga <Plug>(EasyAlign)
-'''
-on_map = ['<Plug>(EasyAlign)']
-repo = 'junegunn/vim-easy-align'
-
-[[plugins]]
-hook_add = '''
   vmap v <Plug>(expand_region_expand)
   vmap V <Plug>(expand_region_shrink)
+  vmap <Space> y
+'''
+hook_source = '''
+  let g:expand_region_text_objects = {
+        \ 'iw'  :0,
+        \ 'iW'  :0,
+        \ 'i"'  :1,
+        \ 'i)'  :1,
+        \ 'i}'  :1,
+        \ 'i]'  :1,
+        \ 'ib'  :1,
+        \ 'iB'  :1,
+        \ 'il'  :0,
+        \ 'ip'  :0,
+        \ 'ie'  :0,
+        \ }
 '''
 on_map = ['<Plug>(expand_region_']
 repo = 'terryma/vim-expand-region'
@@ -183,22 +183,25 @@ on_map = ['<Plug>(accelerated_jk_']
 repo = 'rhysd/accelerated-jk'
 
 [[plugins]]
-hook_add = '''
+hook_source = '''
   let g:clever_f_across_no_line = 0
   let g:clever_f_smart_case = 1
+  let g:clever_f_use_migemo = 0
 '''
 on_map = ['f', 'F', 't', 'T']
 repo = 'rhysd/clever-f.vim'
 
 [[plugins]]
 hook_add = '''
+  nmap ss <Plug>(easymotion-overwin-f2)
+  xmap ss <Plug>(easymotion-overwin-f2)
+  omap ss <Plug>(easymotion-overwin-f2)
+'''
+hook_source = '''
   let g:EasyMotion_do_mapping = 0
   let g:EasyMotion_smartcase = 1
   let g:EasyMotion_keys = 'ASDFGHJKL'
   let g:EasyMotion_use_upper = 1
-  nmap ss <Plug>(easymotion-overwin-f2)
-  xmap ss <Plug>(easymotion-overwin-f2)
-  omap ss <Plug>(easymotion-overwin-f2)
 '''
 on_map = ['<Plug>(easymotion-']
 repo = 'easymotion/vim-easymotion'
@@ -207,17 +210,16 @@ repo = 'easymotion/vim-easymotion'
 on_map = ['*', '#']
 repo = 'nelstrom/vim-visual-star-search'
 
-[[plugins]]
-hook_add = '''
-  nmap n <Plug>(anzu-n)<Plug>(anzu-mode)
-  nmap N <Plug>(anzu-N)<Plug>(anzu-mode)
-'''
-on_map = ['<Plug>(anzu-']
-repo = 'osyo-manga/vim-anzu'
-
 # ====================
 # 表示補助 (イベント時)
 # ====================
+[[plugins]]
+hook_add = '''
+  let g:loaded_matchit = 1
+'''
+on_event = ['BufReadPost', 'BufNewFile', 'CursorMoved']
+repo = 'andymass/vim-matchup'
+
 [[plugins]]
 hook_source = '''
   highlight HighlightedyankRegion cterm=reverse gui=reverse
@@ -225,11 +227,3 @@ hook_source = '''
 '''
 on_event = 'TextYankPost'
 repo = 'machakann/vim-highlightedyank'
-
-[[plugins]]
-hook_add = '''
-  nnoremap <C-s> :OverCommandLine <CR>%s//g<Left><Left>
-  nnoremap sub :OverCommandLine<CR>%s/<C-r><C-w>//g<Left><Left>
-'''
-on_cmd = ['OverCommandLine']
-repo = 'osyo-manga/vim-over'

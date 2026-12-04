@@ -47,11 +47,16 @@ set scrolloff=3
 set laststatus=2
 set notitle
 set signcolumn=yes
+" 描画パフォーマンス設定（長い行のシンタックス負荷軽減）
+set synmaxcol=300
+set redrawtime=1500
 
 " 検索設定
 set hlsearch
 set ignorecase
 set incsearch
+" 検索マッチ数をコマンドライン右端に表示
+set shortmess-=S
 nnoremap <silent><ESC> :nohlsearch<CR>
 
 " インデント設定
@@ -65,20 +70,9 @@ set smartindent
 " 言語別インデント
 augroup fileTypeIndent
     autocmd!
-    au BufNewFile,BufRead *.py setlocal tabstop=4 softtabstop=4 shiftwidth=4
-    au BufNewFile,BufRead *.js setlocal tabstop=4 softtabstop=4 shiftwidth=4
-    au BufNewFile,BufRead *.ts setlocal tabstop=4 softtabstop=4 shiftwidth=4
-    au BufNewFile,BufRead *.jsx setlocal tabstop=4 softtabstop=4 shiftwidth=4
-    au BufNewFile,BufRead *.tsx setlocal tabstop=4 softtabstop=4 shiftwidth=4
-    au BufNewFile,BufRead *.sh setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.zsh setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.bash setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.vim setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.tex setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.xml setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.json setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.yaml setlocal tabstop=2 softtabstop=2 shiftwidth=2
-    au BufNewFile,BufRead *.html setlocal tabstop=1 softtabstop=1 shiftwidth=1
+    au FileType python,javascript,typescript,javascriptreact,typescriptreact setlocal tabstop=4 softtabstop=4 shiftwidth=4
+    au FileType sh,zsh,bash,vim,tex,xml,json,yaml setlocal tabstop=2 softtabstop=2 shiftwidth=2
+    au FileType html setlocal tabstop=1 softtabstop=1 shiftwidth=1
 augroup END
 
 " 補完設定
@@ -92,14 +86,4 @@ inoremap <C-x><C-f> <C-X><C-F><C-P>
 inoremap <C-l> <Right>
 set timeoutlen=500
 set ttimeoutlen=10
-nnoremap <C-w> <C-w><C-w>
 set whichwrap=b,s,<,>,[,],h,l
-
-" jj でノーマルモードへ (fcitx対応)
-if executable('fcitx-remote')
-    inoremap jj <ESC>:call system('fcitx-remote -c')<CR>
-    inoremap っｊ <ESC>:call system('fcitx-remote -c')<CR>
-else
-    inoremap jj <ESC>
-    inoremap っｊ <ESC>
-endif

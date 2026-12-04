@@ -18,8 +18,7 @@ imap <C-f> <plug>(fzf-complete-path)
 " ウィンドウ設定
 augroup fzf
     autocmd!
-    autocmd! FileType fzf
-    au FileType fzf tnoremap <Leader><Leader> <ESC>
+    au FileType fzf tnoremap <buffer> <Leader><Leader> <ESC>
 augroup END
 
 let g:fzf_buffers_jump = 1

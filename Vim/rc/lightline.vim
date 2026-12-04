@@ -17,7 +17,6 @@ let g:lightline.component.lineinfo  = '%l/%L'
 let g:lightline.component_function                = {}
 let g:lightline.component_function.modified       = 'LightlineModified'
 let g:lightline.component_function.readonly       = 'LightlineReadonly'
-let g:lightline.component_function.fugitive       = 'LightlineFugitive'
 let g:lightline.component_function.filename       = 'LightlineFilename'
 let g:lightline.component_function.fileformat     = 'LightlineFileformat'
 let g:lightline.component_function.filetype       = 'LightlineFiletype'
@@ -36,10 +35,10 @@ let g:lightline.component_type.lsp        = 'right'
 
 " ステータスラインフォーマット
 let g:lightline.active         = {}
-let g:lightline.active.left    = [['mode', 'paste'], ['fugitive'], ['filename', 'readonly']]
-let g:lightline.active.right   = [['lsperror'], ['lspwarning'], ['lsp'], ['lineinfo']]
+let g:lightline.active.left    = [['mode', 'paste'], ['filename', 'readonly']]
+let g:lightline.active.right   = [['lsp'], ['lineinfo']]
 let g:lightline.inactive       = {}
-let g:lightline.inactive.left  = [['mode', 'paste'], ['fugitive'], ['filename', 'readonly']]
+let g:lightline.inactive.left  = [['mode', 'paste'], ['filename', 'readonly']]
 let g:lightline.inactive.right = [['lineinfo']]
 let g:lightline.tabline = {}
 let g:lightline.tabline = {'left': [ ['buffers'] ], 'right': [ ['fileformat'], ['fileencoding'], ['filetype'], ['cd'] ]}
@@ -54,17 +53,12 @@ function! LightlineReadonly()
 endfunction
 
 function! LightlineFilename()
-    return ('' != LightlineReadonly() ? LightlineReadonly() . ' ' : '') .
-        \ ('' != expand('%:t') ? expand('%:t') : '[No Name]') .
-        \ ('' != LightlineModified() ? ' ' . LightlineModified() : '')
-endfunction
-
-function! LightlineFugitive()
-    if &ft !~? 'vimfiler\|gundo' && exists('*fugitive#head')
-        return fugitive#head()
-    else
-        return ''
-    endif
+    let l:ro = LightlineReadonly()
+    let l:mod = LightlineModified()
+    let l:fname = expand('%:t')
+    return (l:ro !=# '' ? l:ro . ' ' : '') .
+        \ (l:fname !=# '' ? l:fname : '[No Name]') .
+        \ (l:mod !=# '' ? ' ' . l:mod : '')
 endfunction
 
 function! LightlineFileformat()
@@ -84,17 +78,7 @@ function! LightlineMode()
 endfunction
 
 function! LspServerStatusForStatusLine()
-    return g:lsp#get_server_status()
-endfunction
-
-function! LspWarningNum()
-    let s:warning_num = lsp#get_buffer_diagnostics_counts()['warning']
-    return s:warning_num == 0 ? '' : 'Warning:' . s:warning_num
-endfunction
-
-function! LspErrorNum()
-    let s:error_num = lsp#get_buffer_diagnostics_counts()['error']
-    return s:error_num == 0 ? '' : 'Error:' . s:error_num
+    return exists('*lsp#get_server_status') ? lsp#get_server_status() : ''
 endfunction
 
 " カラー定義 (iceberg仕様)
@@ -112,8 +96,6 @@ let s:mode_nor = ['#282828', '#84a0c6', 235, 110]
 let s:mode_ins = ['#282828', '#a093c7', 235, 140]
 let s:mode_vis = ['#282828', '#e2a478', 235, 216]
 let s:mode_rep = ['#282828', '#818596', 235, 234]
-let s:mode_war = ['#e2a478', '#1e2132', 216, 236]
-let s:mode_err = ['#e27878', '#1e2132', 203, 236]
 
 let s:tab_f = ['#a093c7', '#161821', 140, 234]
 let s:tab_b = ['#c6c8d1', '#1e2132', 252, 235]
@@ -140,8 +122,6 @@ let g:pltt.tabline.middle = [s:base_2]
 let g:pltt.tabline.left = [s:tab_b]
 let g:pltt.tabline.right = [s:base_2, ]
 let g:pltt.tabline.tabsel = [s:tab_f]
-let g:pltt.normal.warning = [s:mode_war]
-let g:pltt.normal.error   = [s:mode_err]
 
 let g:lightline#colorscheme#mypalette#palette = g:pltt
 unlet g:pltt g:STL_BASECOLOR g:STL_ATTRIBUTECOLOR

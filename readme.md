@@ -37,6 +37,14 @@ sh init.sh
 
 ## Log
 
+#### 2026/12/05
+
+- Vim 設定の最適化とプラグイン構成の整理 (`Vim/vimrc`，`Vim/dein/`，`Vim/rc/`)
+  - `denops.vim`，`vim-matchup`，`vim-gitgutter` を遅延読み込み (`lazy.toml`) へ移行し起動速度を改善
+  - `ddc-sorter_rank`，`ddc-converter_remove_overlap`，`neosnippet.vim`，`neosnippet-snippets` 等のプラグインを復元
+  - `vim-indent-guides`，`vista.vim`，`ddc-matcher_head`，`echodoc.vim`，`vim-fugitive`，`vim-sandwich`，`vim-easy-align`，`vim-anzu`，`vim-over` および関連設定を削除
+  - `lsp.vim` の診断・シグネチャヘルプ設定 (`g:lsp_diagnostics_virtual_text_enabled`，`g:lsp_signature_help_enabled` 等)，`options.vim` (`shortmess-=S` 追加・キーマップ整理)，`lightline.vim` (未使用 LSP 件数枠削除)，描画・補完の負荷軽減設定 (`synmaxcol`，`updatetime`，`timeout` 等) を更新
+
 #### 2026/06/23
 
 - `VScodeLike/` を `VScode/` と `Antigravity/` に分割

@@ -1,30 +1,30 @@
 " ddc.vim 補完設定
 
-" source の登録
-call ddc#custom#patch_global('sources', ['vim-lsp','file','around','cmdline_history','cmdline'])
+" source の登録 (挿入モード用)
+call ddc#custom#patch_global('sources', ['vim-lsp', 'file', 'around'])
 
 " sourceに関する設定
 call ddc#custom#patch_global('sourceOptions', {
 \ '_': {
 \   'matchers': ['matcher_fuzzy'],
-\   'sorters': ['sorter_fuzzy'],
-\   'converters': ['converter_fuzzy'],
+\   'sorters': ['sorter_fuzzy', 'sorter_rank'],
+\   'converters': ['converter_remove_overlap', 'converter_fuzzy'],
 \   'ignoreCase': v:true,
-\   'minAutoCompleteLength': 1,
-\   'timeout': 1000,
+\   'minAutoCompleteLength': 2,
+\   'timeout': 500,
 \ },
 \ 'vim-lsp': {
-\   'mark': ' LSP', 
+\   'mark': ' LSP',
 \   'minAutoCompleteLength': 1,
-\   'forceCompletionPattern': '\.|:|->\|"\w+/*',
-\   'timeout': 2000,
+\   'forceCompletionPattern': '\.|:|->|"\w+/*',
+\   'timeout': 1500,
 \ },
 \ 'file': {
 \   'mark': 'FILE',
 \   'minAutoCompleteLength': 1,
-\   'isVolatile': v:true, 
+\   'isVolatile': v:true,
 \   'forceCompletionPattern': '\S/\S*',
-\   'timeout': 1000,
+\   'timeout': 500,
 \ },
 \ 'around': {
 \   'mark': 'ARND',
@@ -33,17 +33,16 @@ call ddc#custom#patch_global('sourceOptions', {
 \ 'cmdline': {
 \   'mark': ' CMD',
 \   'minAutoCompleteLength': 1,
-\   'timeout':  500,
+\   'timeout': 300,
 \ },
 \ 'cmdline_history': {
 \   'mark': 'HIST',
 \   'minAutoCompleteLength': 1,
-\   'timeout':  500,
+\   'timeout': 300,
 \ },
 \ 'necovim': {
 \   'mark': 'vim',
 \ },
-\
 \ })
 
 call ddc#custom#patch_global('filterParams', {
@@ -71,14 +70,15 @@ call ddc#custom#patch_global(#{
 \     'InsertEnter', 'TextChangedI', 'TextChangedP', 'CmdlineChanged',
 \   ],
 \   cmdlineSources: {
-\     ':': ['cmdline_history','cmdline','around', 'file'],
+\     ':': ['cmdline_history', 'cmdline', 'around', 'file'],
+\     '/': ['around'],
+\     '?': ['around'],
 \   },
 \ })
 nnoremap :       <Cmd>call CommandlinePre()<CR>:
 
 if !exists('*CommandlinePre')
     function! CommandlinePre() abort
-        call ddc#custom#patch_buffer('sources',['cmdline_history','cmdline','file','around'])
         cnoremap <Tab>   <Cmd>call pum#map#insert_relative(+1)<CR>
         cnoremap <S-Tab> <Cmd>call pum#map#insert_relative(-1)<CR>
         cnoremap <C-n>   <Cmd>call pum#map#insert_relative(+1)<CR>
@@ -102,9 +102,7 @@ if !exists('*CommandlinePost')
 endif
 
 " ファイルタイプ別設定
-call ddc#custom#patch_filetype(['c', 'cpp'], 'sources', ['around', 'clangd'])
-call ddc#custom#patch_filetype(['c', 'cpp'], 'sourceOptions', { 'clangd': {'mark': 'C'}, })
-call ddc#custom#patch_filetype(['vim', 'toml'], 'sources', ['necovim','file','around','cmdline_history','cmdline'])
+call ddc#custom#patch_filetype(['vim', 'toml'], 'sources', ['necovim', 'file', 'around'])
 
 " ddc 有効化
 call ddc#enable()

@@ -1,7 +1,7 @@
 " fern.vim 設定
+let g:fern#disable_viewer_hide_cursor = 1
 
 function! s:fern_init() abort
-  let g:fern#disable_viewer_hide_cursor = 1
   nnoremap <buffer> <silent> q :q<CR>
   nnoremap <buffer> <silent> <C-n> :q<CR>
   map <buffer> <silent> <C-x> <Plug>(fern-action-open:split)

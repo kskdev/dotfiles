@@ -51,7 +51,9 @@ let s:toml_file = s:toml_dir . '/plugins.toml'
 let s:lazy_toml_file = s:toml_dir . '/lazy.toml'
 
 " dein 設定開始
+let s:dein_reloaded = 0
 if dein#load_state(g:dein_dir)
+    let s:dein_reloaded = 1
     call dein#begin(g:dein_dir)
 
     " TOML ファイルからプラグイン読み込み
@@ -66,8 +68,8 @@ if dein#load_state(g:dein_dir)
     call dein#save_state()
 endif
 
-" プラグインが入っていなければvim起動時に自動でインストール
-if dein#check_install()
+" 状態再構築時に未インストールプラグインがあれば自動インストール
+if s:dein_reloaded && dein#check_install()
     call dein#install()
 endif
 
@@ -89,7 +91,8 @@ set bg=dark
 " ====================
 " Gitgutter 追加設定
 " ====================
-set updatetime=100
+" CursorHold発火間隔を300msに設定（gitgutter・LSP負荷軽減）
+set updatetime=300
 let g:gitgutter_sign_added='+'
 let g:gitgutter_sign_modified='~'
 let g:gitgutter_sign_removed='-'
