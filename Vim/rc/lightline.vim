@@ -108,6 +108,17 @@ function! s:hl_get(group, attr, mode) abort
     return l:val
 endfunction
 
+" リスト内に指定値 (大文字小文字無視) が含まれるか判定
+function! s:contains_ic(list, val) abort
+    let l:target = tolower(string(a:val))
+    for l:item in a:list
+        if tolower(string(l:item)) ==# l:target
+            return 1
+        endif
+    endfor
+    return 0
+endfunction
+
 " 候補リストから gui / cterm それぞれ最初に有効な色を取得
 function! s:pick_color(candidates, fallback_dark, fallback_light) abort
     let l:fallback = (&background ==# 'light') ? a:fallback_light : a:fallback_dark
@@ -135,6 +146,43 @@ function! s:pick_color(candidates, fallback_dark, fallback_light) abort
     return [l:gui, l:cterm]
 endfunction
 
+" 候補リストから使用済み色・背景色を避けて一意なアクセント色を取得
+function! s:pick_unique_color(candidates, used_gui, used_cterm, avoid_pair, fallback_dark, fallback_light) abort
+    let l:fallback = (&background ==# 'light') ? a:fallback_light : a:fallback_dark
+    let l:result = []
+    let l:specs = [['gui', 0, a:used_gui], ['cterm', 1, a:used_cterm]]
+
+    for [l:mode, l:idx, l:used] in l:specs
+        let l:val = ''
+        " 1周目: 使用済み色と背景色を回避
+        for [l:group, l:attr] in a:candidates
+            let l:cand = s:hl_get(l:group, l:attr, l:mode)
+            if l:cand !=# '' && l:cand !=? a:avoid_pair[l:idx] && !s:contains_ic(l:used, l:cand)
+                let l:val = l:cand
+                break
+            endif
+        endfor
+        " 2周目: 使用済み色回避を緩和し，背景色のみ回避
+        if l:val ==# ''
+            for [l:group, l:attr] in a:candidates
+                let l:cand = s:hl_get(l:group, l:attr, l:mode)
+                if l:cand !=# '' && l:cand !=? a:avoid_pair[l:idx]
+                    let l:val = l:cand
+                    break
+                endif
+            endfor
+        endif
+        " 3周目: フォールバック値を使用
+        if l:val ==# ''
+            let l:val = l:fallback[l:idx]
+        endif
+        call add(l:used, l:val)
+        call add(l:result, l:val)
+    endfor
+
+    return l:result
+endfunction
+
 " ErrorMsg 等から赤系アクセント色を取得 (bgがNormalと異なる場合はbg優先)
 function! s:pick_accent_from_error(normal_bg, fallback_dark, fallback_light) abort
     let l:fallback = (&background ==# 'light') ? a:fallback_light : a:fallback_dark
@@ -144,13 +192,16 @@ function! s:pick_accent_from_error(normal_bg, fallback_dark, fallback_light) abo
     for [l:mode, l:idx] in l:modes
         let l:val = s:hl_get('ErrorMsg', 'bg', l:mode)
         if l:val ==# '' || l:val ==? a:normal_bg[l:idx]
-            let l:val = s:hl_get('ErrorMsg', 'fg', l:mode)
+            let l:fg = s:hl_get('ErrorMsg', 'fg', l:mode)
+            let l:val = (l:fg !=# '' && l:fg !=? a:normal_bg[l:idx]) ? l:fg : ''
         endif
         if l:val ==# ''
-            let l:val = s:hl_get('WarningMsg', 'fg', l:mode)
+            let l:fg = s:hl_get('WarningMsg', 'fg', l:mode)
+            let l:val = (l:fg !=# '' && l:fg !=? a:normal_bg[l:idx]) ? l:fg : ''
         endif
         if l:val ==# ''
-            let l:val = s:hl_get('Statement', 'fg', l:mode)
+            let l:fg = s:hl_get('Statement', 'fg', l:mode)
+            let l:val = (l:fg !=# '' && l:fg !=? a:normal_bg[l:idx]) ? l:fg : ''
         endif
         if l:val ==# ''
             let l:val = l:fallback[l:idx]
@@ -213,10 +264,21 @@ function! s:build_lightline_palette() abort
     let l:normal_bg = s:pick_color([['Normal', 'bg']], ['#161821', 234], ['#f5f5f5', 255])
     let [l:base_fg, l:base_bg] = s:pick_base_colors(l:normal_fg)
 
-    let l:acc_nor = s:pick_color([['Function', 'fg'], ['Identifier', 'fg'], ['Type', 'fg'], ['Statement', 'fg']], ['#84a0c6', 110], ['#2d539e', 25])
-    let l:acc_ins = s:pick_color([['Constant', 'fg'], ['String', 'fg'], ['PreProc', 'fg'], ['Type', 'fg']], ['#a093c7', 140], ['#7759b4', 97])
-    let l:acc_vis = s:pick_color([['Special', 'fg'], ['WarningMsg', 'fg'], ['Statement', 'fg'], ['PreProc', 'fg']], ['#e2a478', 216], ['#c57339', 166])
+    " Replace 用赤系を先に確定し，他モードと色が重複しないよう除外リストに登録
     let l:acc_err = s:pick_accent_from_error(l:normal_bg, ['#e27878', 203], ['#cc517a', 161])
+    let l:used_gui = [l:acc_err[0]]
+    let l:used_cterm = [l:acc_err[1]]
+
+    " 標準的な 4 モード配色 (Normal=青系，Insert=緑系，Visual=紫/黄/橙系，Replace=赤系)
+    let l:acc_nor = s:pick_unique_color(
+        \ [['Function', 'fg'], ['Identifier', 'fg'], ['Directory', 'fg'], ['Title', 'fg'], ['Type', 'fg'], ['Statement', 'fg'], ['Special', 'fg'], ['Constant', 'fg'], ['String', 'fg']],
+        \ l:used_gui, l:used_cterm, l:normal_bg, ['#84a0c6', 110], ['#2d539e', 25])
+    let l:acc_ins = s:pick_unique_color(
+        \ [['String', 'fg'], ['MoreMsg', 'fg'], ['Question', 'fg'], ['Constant', 'fg'], ['Type', 'fg'], ['PreProc', 'fg'], ['Special', 'fg'], ['Function', 'fg'], ['Identifier', 'fg']],
+        \ l:used_gui, l:used_cterm, l:normal_bg, ['#98c379', 114], ['#2e8b57', 29])
+    let l:acc_vis = s:pick_unique_color(
+        \ [['Statement', 'fg'], ['Special', 'fg'], ['Type', 'fg'], ['PreProc', 'fg'], ['Constant', 'fg'], ['WarningMsg', 'fg'], ['String', 'fg'], ['Identifier', 'fg']],
+        \ l:used_gui, l:used_cterm, l:normal_bg, ['#c678dd', 176], ['#7759b4', 97])
 
     let l:base     = s:make_color(l:base_fg, l:base_bg)
     let l:mode_stl = s:make_color(l:acc_err, l:base_bg)
@@ -254,10 +316,13 @@ endfunction
 " パレット再構築と lightline 再描画
 function! s:update_lightline_palette() abort
     call s:build_lightline_palette()
-    if exists('g:loaded_lightline') && exists('*lightline#init')
-        call lightline#init()
-        call lightline#colorscheme()
-        call lightline#update()
+    if exists('g:loaded_lightline')
+        try
+            call lightline#init()
+            call lightline#colorscheme()
+            call lightline#update()
+        catch /^Vim\%((\a\+)\)\=:E117/
+        endtry
     endif
 endfunction
 
