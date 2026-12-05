@@ -81,50 +81,198 @@ function! LspServerStatusForStatusLine()
     return exists('*lsp#get_server_status') ? lsp#get_server_status() : ''
 endfunction
 
-" カラー定義 (iceberg仕様)
-command! -bar LightLineUpdate call lightline#init()| call lightline#colorscheme()| call lightline#update()
-
+" カラー定義 (現在のカラースキーマから自動取得)
 let g:lightline.colorscheme = 'mypalette'
-let g:pltt = {'inactive': {}, 'normal': {}, 'insert': {}, 'visual': {}, 'replace': {}, 'tabline': {}}
 
-let s:base_0 = ['#c6c8d1', '#1e2132', 252, 235]
-let s:base_1 = ['#1e2132', '#c6c8d1', 235, 252]
-let s:base_2 = ['#c6c8d1', '#1e2132', 252, 235]
+" 指定ハイライトグループの実効色を取得 (reverse属性およびNONEを考慮)
+function! s:hl_get(group, attr, mode) abort
+    let l:id = synIDtrans(hlID(a:group))
+    if l:id == 0
+        return ''
+    endif
 
-let s:mode_stl = ['#e27878', '#1e2132', 203, 235]
-let s:mode_nor = ['#282828', '#84a0c6', 235, 110]
-let s:mode_ins = ['#282828', '#a093c7', 235, 140]
-let s:mode_vis = ['#282828', '#e2a478', 235, 216]
-let s:mode_rep = ['#282828', '#818596', 235, 234]
+    let l:effective_attr = a:attr
+    if synIDattr(l:id, 'reverse', a:mode) ==# '1'
+        if a:attr ==# 'fg'
+            let l:effective_attr = 'bg'
+        elseif a:attr ==# 'bg'
+            let l:effective_attr = 'fg'
+        endif
+    endif
 
-let s:tab_f = ['#a093c7', '#161821', 140, 234]
-let s:tab_b = ['#c6c8d1', '#1e2132', 252, 235]
+    let l:key = (a:mode ==# 'gui') ? l:effective_attr . '#' : l:effective_attr
+    let l:val = synIDattr(l:id, l:key, a:mode)
+    if l:val ==# '' || l:val ==? 'NONE' || l:val ==# '-1'
+        return ''
+    endif
+    return l:val
+endfunction
 
-let g:STL_BASECOLOR = s:base_0
-let g:STL_ATTRIBUTECOLOR = s:base_1
+" 候補リストから gui / cterm それぞれ最初に有効な色を取得
+function! s:pick_color(candidates, fallback_dark, fallback_light) abort
+    let l:fallback = (&background ==# 'light') ? a:fallback_light : a:fallback_dark
+    let l:gui = ''
+    let l:cterm = ''
 
-let g:pltt.inactive.middle = [g:STL_BASECOLOR]
-let g:pltt.inactive.left = [s:mode_stl, ]
-let g:pltt.inactive.right = [g:STL_BASECOLOR]
-let g:pltt.normal.middle = [g:STL_BASECOLOR]
-let g:pltt.normal.left = [s:mode_nor, ]
-let g:pltt.normal.right = deepcopy(g:pltt.inactive.right)
-let g:pltt.insert.middle = [g:STL_BASECOLOR]
-let g:pltt.insert.left = [s:mode_ins, ]
-let g:pltt.insert.right = deepcopy(g:pltt.inactive.right)
-let g:pltt.visual.middle = [g:STL_BASECOLOR]
-let g:pltt.visual.left = [s:mode_vis, ]
-let g:pltt.visual.right = deepcopy(g:pltt.inactive.right)
-let g:pltt.replace.middle = [g:STL_BASECOLOR]
-let g:pltt.replace.left = [s:mode_rep, ]
-let g:pltt.replace.right = deepcopy(g:pltt.inactive.right)
-let g:pltt.tabline.middle = [s:base_2]
-let g:pltt.tabline.left = [s:tab_b]
-let g:pltt.tabline.right = [s:base_2, ]
-let g:pltt.tabline.tabsel = [s:tab_f]
+    for [l:group, l:attr] in a:candidates
+        if l:gui ==# ''
+            let l:gui = s:hl_get(l:group, l:attr, 'gui')
+        endif
+        if l:cterm ==# ''
+            let l:cterm = s:hl_get(l:group, l:attr, 'cterm')
+        endif
+        if l:gui !=# '' && l:cterm !=# ''
+            break
+        endif
+    endfor
 
-let g:lightline#colorscheme#mypalette#palette = g:pltt
-unlet g:pltt g:STL_BASECOLOR g:STL_ATTRIBUTECOLOR
+    if l:gui ==# ''
+        let l:gui = l:fallback[0]
+    endif
+    if l:cterm ==# ''
+        let l:cterm = l:fallback[1]
+    endif
+    return [l:gui, l:cterm]
+endfunction
+
+" ErrorMsg 等から赤系アクセント色を取得 (bgがNormalと異なる場合はbg優先)
+function! s:pick_accent_from_error(normal_bg, fallback_dark, fallback_light) abort
+    let l:fallback = (&background ==# 'light') ? a:fallback_light : a:fallback_dark
+    let l:result = []
+    let l:modes = [['gui', 0], ['cterm', 1]]
+
+    for [l:mode, l:idx] in l:modes
+        let l:val = s:hl_get('ErrorMsg', 'bg', l:mode)
+        if l:val ==# '' || l:val ==? a:normal_bg[l:idx]
+            let l:val = s:hl_get('ErrorMsg', 'fg', l:mode)
+        endif
+        if l:val ==# ''
+            let l:val = s:hl_get('WarningMsg', 'fg', l:mode)
+        endif
+        if l:val ==# ''
+            let l:val = s:hl_get('Statement', 'fg', l:mode)
+        endif
+        if l:val ==# ''
+            let l:val = l:fallback[l:idx]
+        endif
+        call add(l:result, l:val)
+    endfor
+
+    return l:result
+endfunction
+
+" lightline 用の 4 要素配列 [guifg, guibg, ctermfg, ctermbg] を生成
+function! s:make_color(fg_pair, bg_pair) abort
+    return [a:fg_pair[0], a:bg_pair[0], a:fg_pair[1], a:bg_pair[1]]
+endfunction
+
+" ベース色 (fg / bg) を CursorLine またはバー系グループから取得
+function! s:pick_base_colors(normal_fg) abort
+    let l:is_light = (&background ==# 'light')
+    let l:fb_fg = l:is_light ? ['#262626', 235] : ['#c6c8d1', 252]
+    let l:fb_bg = l:is_light ? ['#dcdcdc', 253] : ['#1e2132', 235]
+    let l:fg_pair = []
+    let l:bg_pair = []
+    let l:modes = [['gui', 0], ['cterm', 1]]
+
+    for [l:mode, l:idx] in l:modes
+        let l:fg = ''
+        let l:bg = s:hl_get('CursorLine', 'bg', l:mode)
+        if l:bg !=# ''
+            let l:fg = a:normal_fg[l:idx]
+        else
+            for l:group in ['TabLine', 'StatusLineNC', 'Pmenu']
+                let l:cand_bg = s:hl_get(l:group, 'bg', l:mode)
+                if l:cand_bg !=# ''
+                    let l:bg = l:cand_bg
+                    let l:fg = s:hl_get(l:group, 'fg', l:mode)
+                    if l:fg ==# ''
+                        let l:fg = a:normal_fg[l:idx]
+                    endif
+                    break
+                endif
+            endfor
+        endif
+
+        if l:bg ==# ''
+            let l:bg = l:fb_bg[l:idx]
+        endif
+        if l:fg ==# ''
+            let l:fg = l:fb_fg[l:idx]
+        endif
+        call add(l:fg_pair, l:fg)
+        call add(l:bg_pair, l:bg)
+    endfor
+
+    return [l:fg_pair, l:bg_pair]
+endfunction
+
+" 現在のカラースキーマから lightline パレットを構築
+function! s:build_lightline_palette() abort
+    let l:normal_fg = s:pick_color([['Normal', 'fg']], ['#c6c8d1', 252], ['#262626', 235])
+    let l:normal_bg = s:pick_color([['Normal', 'bg']], ['#161821', 234], ['#f5f5f5', 255])
+    let [l:base_fg, l:base_bg] = s:pick_base_colors(l:normal_fg)
+
+    let l:acc_nor = s:pick_color([['Function', 'fg'], ['Identifier', 'fg'], ['Type', 'fg'], ['Statement', 'fg']], ['#84a0c6', 110], ['#2d539e', 25])
+    let l:acc_ins = s:pick_color([['Constant', 'fg'], ['String', 'fg'], ['PreProc', 'fg'], ['Type', 'fg']], ['#a093c7', 140], ['#7759b4', 97])
+    let l:acc_vis = s:pick_color([['Special', 'fg'], ['WarningMsg', 'fg'], ['Statement', 'fg'], ['PreProc', 'fg']], ['#e2a478', 216], ['#c57339', 166])
+    let l:acc_err = s:pick_accent_from_error(l:normal_bg, ['#e27878', 203], ['#cc517a', 161])
+
+    let l:base     = s:make_color(l:base_fg, l:base_bg)
+    let l:mode_stl = s:make_color(l:acc_err, l:base_bg)
+    let l:mode_nor = s:make_color(l:normal_bg, l:acc_nor)
+    let l:mode_ins = s:make_color(l:normal_bg, l:acc_ins)
+    let l:mode_vis = s:make_color(l:normal_bg, l:acc_vis)
+    let l:mode_rep = s:make_color(l:normal_bg, l:acc_err)
+    let l:tab_sel  = s:make_color(l:acc_ins, l:normal_bg)
+    let l:tab_bg   = l:base
+
+    let l:pltt = {'inactive': {}, 'normal': {}, 'insert': {}, 'visual': {}, 'replace': {}, 'tabline': {}}
+    let l:pltt.inactive.middle = [l:base]
+    let l:pltt.inactive.left   = [l:mode_stl]
+    let l:pltt.inactive.right  = [l:base]
+    let l:pltt.normal.middle   = [l:base]
+    let l:pltt.normal.left     = [l:mode_nor]
+    let l:pltt.normal.right    = [l:base]
+    let l:pltt.insert.middle   = [l:base]
+    let l:pltt.insert.left     = [l:mode_ins]
+    let l:pltt.insert.right    = [l:base]
+    let l:pltt.visual.middle   = [l:base]
+    let l:pltt.visual.left     = [l:mode_vis]
+    let l:pltt.visual.right    = [l:base]
+    let l:pltt.replace.middle  = [l:base]
+    let l:pltt.replace.left    = [l:mode_rep]
+    let l:pltt.replace.right   = [l:base]
+    let l:pltt.tabline.middle  = [l:base]
+    let l:pltt.tabline.left    = [l:tab_bg]
+    let l:pltt.tabline.right   = [l:base]
+    let l:pltt.tabline.tabsel  = [l:tab_sel]
+
+    let g:lightline#colorscheme#mypalette#palette = l:pltt
+endfunction
+
+" パレット再構築と lightline 再描画
+function! s:update_lightline_palette() abort
+    call s:build_lightline_palette()
+    if exists('g:loaded_lightline') && exists('*lightline#init')
+        call lightline#init()
+        call lightline#colorscheme()
+        call lightline#update()
+    endif
+endfunction
+
+command! -bar LightLineUpdate call s:update_lightline_palette()
+
+" 初期フォールバックパレット生成
+call s:build_lightline_palette()
+
+" カラースキーマ変更・起動完了・background変更時に自動更新
+augroup lightline_auto_colorscheme
+    autocmd!
+    autocmd ColorScheme * call s:update_lightline_palette()
+    autocmd VimEnter * call s:update_lightline_palette()
+    autocmd OptionSet background call s:update_lightline_palette()
+augroup END
 
 " lightline-bufferline 設定
 let g:lightline#bufferline#show_number = 0
