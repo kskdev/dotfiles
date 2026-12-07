@@ -4,8 +4,8 @@
 " インストーラ: ./install.sh
 "
 " 前提条件:
-"   - macOS: brew install fzf ripgrep deno
-"   - Linux: apt install fzf ripgrep deno
+"   - macOS: brew install fzf ripgrep
+"   - Linux: apt install fzf ripgrep
 "
 " ディレクトリ構造:
 "   Vim/
@@ -76,6 +76,12 @@ endif
 " filetype 有効化
 filetype plugin indent on
 syntax enable
+
+" 起動中にロードされたプラグインの hook_post_source を実行
+augroup dein_post_source
+    autocmd!
+    autocmd VimEnter * call dein#call_hook('post_source')
+augroup END
 
 " ====================
 " カラースキーム

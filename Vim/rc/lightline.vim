@@ -328,15 +328,23 @@ endfunction
 
 command! -bar LightLineUpdate call s:update_lightline_palette()
 
+" 起動中の ColorScheme / OptionSet では再構築をスキップし VimEnter で1回に集約
+function! s:on_colorscheme_change() abort
+    if has('vim_starting')
+        return
+    endif
+    call s:update_lightline_palette()
+endfunction
+
 " 初期フォールバックパレット生成
 call s:build_lightline_palette()
 
 " カラースキーマ変更・起動完了・background変更時に自動更新
 augroup lightline_auto_colorscheme
     autocmd!
-    autocmd ColorScheme * call s:update_lightline_palette()
+    autocmd ColorScheme * call s:on_colorscheme_change()
     autocmd VimEnter * call s:update_lightline_palette()
-    autocmd OptionSet background call s:update_lightline_palette()
+    autocmd OptionSet background call s:on_colorscheme_change()
 augroup END
 
 " lightline-bufferline 設定

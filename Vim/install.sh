@@ -3,8 +3,8 @@
 # macOS/Linux用 Vim設定 インストールスクリプト
 #
 # 前提条件:
-#   - macOS: brew install fzf ripgrep deno
-#   - Linux: apt install fzf ripgrep deno (または各パッケージマネージャで)
+#   - macOS: brew install fzf ripgrep
+#   - Linux: apt install fzf ripgrep (または各パッケージマネージャで)
 #
 
 set -e

@@ -1,108 +1,65 @@
-" ddc.vim 補完設定
+" asyncomplete.vim 補完設定 (Pure Vim script)
 
-" source の登録 (挿入モード用)
-call ddc#custom#patch_global('sources', ['vim-lsp', 'file', 'around'])
+" 基本設定
+let g:asyncomplete_auto_popup = 1
+let g:asyncomplete_auto_completeopt = 1
+let g:asyncomplete_min_chars = 2
+let g:asyncomplete_popup_delay = 80
+let g:asyncomplete_matchfuzzy = exists('*matchfuzzypos')
 
-" sourceに関する設定
-call ddc#custom#patch_global('sourceOptions', {
-\ '_': {
-\   'matchers': ['matcher_fuzzy'],
-\   'sorters': ['sorter_fuzzy', 'sorter_rank'],
-\   'converters': ['converter_remove_overlap', 'converter_fuzzy'],
-\   'ignoreCase': v:true,
-\   'minAutoCompleteLength': 2,
-\   'timeout': 500,
-\ },
-\ 'vim-lsp': {
-\   'mark': ' LSP',
-\   'minAutoCompleteLength': 1,
-\   'forceCompletionPattern': '\.|:|->|"\w+/*',
-\   'timeout': 1500,
-\ },
-\ 'file': {
-\   'mark': 'FILE',
-\   'minAutoCompleteLength': 1,
-\   'isVolatile': v:true,
-\   'forceCompletionPattern': '\S/\S*',
-\   'timeout': 500,
-\ },
-\ 'around': {
-\   'mark': 'ARND',
-\   'minAutoCompleteLength': 2,
-\ },
-\ 'cmdline': {
-\   'mark': ' CMD',
-\   'minAutoCompleteLength': 1,
-\   'timeout': 300,
-\ },
-\ 'cmdline_history': {
-\   'mark': 'HIST',
-\   'minAutoCompleteLength': 1,
-\   'timeout': 300,
-\ },
-\ 'necovim': {
-\   'mark': 'vim',
-\ },
-\ })
+" 補完ソース登録 (多重登録を防止)
+let s:sources_registered = 0
 
-call ddc#custom#patch_global('filterParams', {
-\   'converter_fuzzy': {
-\   'hlGroup': 'SpellBad'
-\ }
-\
-\ })
+function! s:register_sources() abort
+    if s:sources_registered
+        return
+    endif
+    let s:sources_registered = 1
 
-call ddc#custom#patch_global('sourceParams', #{
-\   around: #{ maxSize    : 128     },
-\   file  : #{ disableMenu: v:true, },
-\ })
+    " ファイルパス補完
+    call asyncomplete#register_source(asyncomplete#sources#file#get_source_options({
+        \ 'name': 'file',
+        \ 'allowlist': ['*'],
+        \ 'priority': 10,
+        \ 'min_chars': 1,
+        \ 'completor': function('asyncomplete#sources#file#completor'),
+        \ }))
 
-" 補完候補表示UI設定はコマンドライン補完設定に含まれる
+    " バッファ内単語補完
+    call asyncomplete#register_source(asyncomplete#sources#buffer#get_source_options({
+        \ 'name': 'buffer',
+        \ 'allowlist': ['*'],
+        \ 'priority': 5,
+        \ 'completor': function('asyncomplete#sources#buffer#completor'),
+        \ 'config': {
+        \   'max_buffer_size': 1000000,
+        \ },
+        \ }))
 
-" pum.vimキーマップ
-inoremap <expr><TAB> ddc#visible() ? "\<Cmd>call pum#map#insert_relative(+1)<CR>" : "\<TAB>"
-inoremap <expr><S-TAB> ddc#visible() ? "\<Cmd>call pum#map#insert_relative(-1)<CR>" : ""
+    " Vim script 補完 (vim / toml)
+    call asyncomplete#register_source(asyncomplete#sources#necovim#get_source_options({
+        \ 'name': 'necovim',
+        \ 'allowlist': ['vim', 'toml'],
+        \ 'priority': 10,
+        \ 'completor': function('asyncomplete#sources#necovim#completor'),
+        \ }))
+endfunction
 
-" コマンドライン補完設定
-call ddc#custom#patch_global(#{
-\   ui: 'pum',
-\   autoCompleteEvents: [
-\     'InsertEnter', 'TextChangedI', 'TextChangedP', 'CmdlineChanged',
-\   ],
-\   cmdlineSources: {
-\     ':': ['cmdline_history', 'cmdline', 'around', 'file'],
-\     '/': ['around'],
-\     '?': ['around'],
-\   },
-\ })
-nnoremap :       <Cmd>call CommandlinePre()<CR>:
+augroup asyncomplete_user_setup
+    autocmd!
+    autocmd User asyncomplete_setup call s:register_sources()
+augroup END
 
-if !exists('*CommandlinePre')
-    function! CommandlinePre() abort
-        cnoremap <Tab>   <Cmd>call pum#map#insert_relative(+1)<CR>
-        cnoremap <S-Tab> <Cmd>call pum#map#insert_relative(-1)<CR>
-        cnoremap <C-n>   <Cmd>call pum#map#insert_relative(+1)<CR>
-        cnoremap <C-p>   <Cmd>call pum#map#insert_relative(-1)<CR>
-        cnoremap <C-y>   <Cmd>call pum#map#confirm()<CR>
-        cnoremap <C-e>   <Cmd>call pum#map#cancel()<CR>
-        autocmd User DDCCmdlineLeave ++once call CommandlinePost()
-        call ddc#enable_cmdline_completion()
-    endfunction
+" dein.vim による遅延読み込み時は BufEnter / BufWinEnter 通過済みのため即時有効化・登録
+if !exists('b:asyncomplete_enable')
+    call asyncomplete#enable_for_buffer()
+endif
+call s:register_sources()
+if exists('#asyncomplete_source_event_buffer#BufWinEnter')
+    doautocmd <nomodeline> asyncomplete_source_event_buffer BufWinEnter
 endif
 
-if !exists('*CommandlinePost')
-    function! CommandlinePost() abort
-        silent! cunmap <Tab>
-        silent! cunmap <S-Tab>
-        silent! cunmap <C-n>
-        silent! cunmap <C-p>
-        silent! cunmap <C-y>
-        silent! cunmap <C-e>
-    endfunction
-endif
-
-" ファイルタイプ別設定
-call ddc#custom#patch_filetype(['vim', 'toml'], 'sources', ['necovim', 'file', 'around'])
-
-" ddc 有効化
-call ddc#enable()
+" 補完ポップアップのキーマップ (Insert モード)
+inoremap <expr> <Tab>   pumvisible() ? "\<C-n>" : "\<Tab>"
+inoremap <expr> <S-Tab> pumvisible() ? "\<C-p>" : ""
+inoremap <expr> <CR>    pumvisible() && exists('*complete_info') && complete_info(['selected']).selected != -1 ? asyncomplete#close_popup() : "\<CR>"

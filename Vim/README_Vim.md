@@ -19,7 +19,7 @@ Vim/
 └── rc/
     ├── options.vim    # 基本設定
     ├── lsp.vim        # LSP設定
-    ├── completion.vim # 補完設定 (ddc)
+    ├── completion.vim # 補完設定 (asyncomplete)
     ├── fzf.vim        # FZF設定
     ├── fern.vim       # ファイラ設定
     └── lightline.vim  # ステータスライン設定
@@ -29,7 +29,7 @@ Vim/
 
 # Vim ソースビルド (For Linux environment)
 
-ddc.vim 等のプラグインは特定のバージョン以上を要求するため注意
+ファジー補完 (matchfuzzypos / wildoptions=pum,fuzzy) や一部プラグインは新しめの Vim を推奨
 
 ## Vim ビルド方法
 
@@ -73,21 +73,19 @@ sudo make uninstall
 | ツール  | 用途                      |
 | ------- | ------------------------- |
 | git     | dein.vim のクローン       |
-| deno    | ddc.vim (補完プラグイン)  |
 | fzf     | ファジー検索              |
 | ripgrep | 高速 grep (`:Rg`コマンド) |
 
 ### macOS
 
 ```bash
-brew install git fzf ripgrep deno
+brew install git fzf ripgrep
 ```
 
 ### Linux (apt)
 
 ```bash
 sudo apt install git fzf ripgrep
-curl -fsSL https://deno.land/install.sh | sh  # deno
 ```
 
 ## インストール方法
@@ -177,15 +175,15 @@ cp vimrc_alone ~/.vimrc
 | `V` (Visual) | 選択縮小 | vim-expand-region | 選択範囲を段階的に縮小 |
 | `<Space>` (Visual) | ヤンク | - | 選択範囲をヤンク |
 
-## スニペット・補完 (`neosnippet.vim` / `ddc.vim`)
+## スニペット・補完 (`neosnippet.vim` / `asyncomplete.vim`)
 
 | キー | モード | 動作 | 説明 |
 | ---- | ------ | ---- | ---- |
 | `<C-k>` | Insert / Select | スニペット展開・移動 | スニペット展開または次のプレースホルダへ移動 |
-| `<Tab>` | Insert / Cmdline | 次の候補 | 補完候補を下に移動 |
-| `<S-Tab>` | Insert / Cmdline | 前の候補 | 補完候補を上に移動 |
-| `<C-n>` / `<C-p>` | Cmdline | 候補移動 | コマンドライン補完候補を上下に移動 |
-| `<C-y>` / `<C-e>` | Cmdline | 確定 / キャンセル | コマンドライン補完候補を確定またはキャンセル |
+| `<Tab>` | Insert | 次の候補 | 補完候補を下に移動 |
+| `<S-Tab>` | Insert | 前の候補 | 補完候補を上に移動 |
+| `<CR>` | Insert | 候補確定 | ポップアップで選択中の補完候補を確定 |
+| `<Tab>` / `<S-Tab>` | Cmdline | 候補移動 | Vim 標準 `wildmenu` (`wildoptions=pum,fuzzy`) で候補を移動 |
 
 ## その他
 
@@ -208,7 +206,7 @@ cp vimrc_alone ~/.vimrc
 | **lightline.vim** | カスタマイズ可能なステータスライン |
 | **lightline-bufferline** | タブラインにバッファ一覧表示 |
 
-## 遅延読み込み (`lazy.toml`: 30 プラグイン)
+## 遅延読み込み (`lazy.toml`: 23 プラグイン)
 
 ### LSP
 
@@ -217,23 +215,16 @@ cp vimrc_alone ~/.vimrc
 | **vim-lsp** | FileType | LSP クライアント |
 | **vim-lsp-settings** | vim-lsp 依存 | 言語サーバー自動インストール |
 
-### Denops・補完
+### 補完 (Pure Vim script)
 
 | プラグイン | 読み込み | 説明 |
 | ---------- | -------- | ---- |
-| **denops.vim** | ddc 依存 (`deno` 必須) | Deno 製 Vim プラグイン基盤 |
-| **ddc.vim** | InsertEnter / CmdlineEnter (`deno` 必須) | 非同期補完エンジン |
-| **pum.vim** | ddc 依存 | ポップアップメニュー表示 |
-| **ddc-ui-pum** | ddc 依存 | ddc 用 pum.vim UI |
-| **ddc-source-file** | ddc 依存 | ファイルパス補完ソース |
-| **ddc-source-around** | ddc 依存 | 周辺単語補完ソース |
-| **ddc-vim-lsp** | ddc 依存 | LSP 経由の補完ソース |
-| **neco-vim** | ddc 依存 | Vim script 補完ソース |
-| **ddc-source-cmdline** | ddc 依存 | コマンドライン補完ソース |
-| **ddc-source-cmdline_history** | ddc 依存 | コマンドライン履歴補完ソース |
-| **ddc-fuzzy** | ddc 依存 | ファジーマッチ・ソート・ハイライト |
-| **ddc-sorter_rank** | ddc 依存 | 出現頻度・近接順ソーター |
-| **ddc-converter_remove_overlap** | ddc 依存 | 重複候補除去コンバーター |
+| **asyncomplete.vim** | InsertEnter / vim-lsp 依存 | Pure Vim script 製非同期補完エンジン |
+| **asyncomplete-lsp.vim** | vim-lsp ロード時 | `vim-lsp` 連携補完ソース |
+| **asyncomplete-buffer.vim** | asyncomplete 依存 | バッファ内単語補完ソース |
+| **asyncomplete-file.vim** | asyncomplete 依存 | ファイルパス補完ソース |
+| **asyncomplete-necovim.vim** | asyncomplete 依存 | Vim script 補完アダプタ |
+| **neco-vim** | asyncomplete-necovim 依存 | Vim script 補完ソース |
 
 ### スニペット・入力補助
 

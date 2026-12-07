@@ -2,6 +2,15 @@
 " エンコーディング，表示，インデント等の基本設定
 
 " macOS Homebrew環境でfzf/ripgrepを利用可能にするためのPATH設定
+" 未使用・重複する組み込みプラグインを無効化 (起動高速化・二重計算防止)
+let g:loaded_netrw = 1
+let g:loaded_netrwPlugin = 1
+let g:loaded_matchparen = 1
+let g:loaded_2html_plugin = 1
+let g:loaded_getscriptPlugin = 1
+let g:loaded_vimballPlugin = 1
+let g:loaded_tutor_mode_plugin = 1
+
 if has('mac')
     if isdirectory('/opt/homebrew/bin')
         let $PATH = '/opt/homebrew/bin:' . $PATH
@@ -38,8 +47,8 @@ endif
 set number
 set ruler
 set cursorline
-set showmatch
-set matchtime=1
+" 括弧ハイライトは vim-matchup に統一 (入力時の 100ms ブロックを回避)
+set noshowmatch
 set showcmd
 set noshowmode
 set cmdheight=1
@@ -50,6 +59,23 @@ set signcolumn=yes
 " 描画パフォーマンス設定（長い行のシンタックス負荷軽減）
 set synmaxcol=300
 set redrawtime=1500
+
+" 巨大ファイル (2MB 超) は描画・補完・差分処理を自動で軽量化
+let s:large_file_size = 2 * 1024 * 1024
+augroup large_file_performance
+    autocmd!
+    autocmd BufReadPre * if getfsize(expand('<afile>')) > s:large_file_size
+        \ | let b:large_file = 1
+        \ | let b:asyncomplete_enable = 0
+        \ | let b:gitgutter_enabled = 0
+        \ | let b:matchup_matchparen_enabled = 0
+        \ | setlocal noswapfile noundofile foldmethod=manual
+        \ | endif
+    autocmd BufReadPost * if get(b:, 'large_file', 0)
+        \ | setlocal syntax=off
+        \ | if exists(':GitGutterBufferDisable') | silent! GitGutterBufferDisable | endif
+        \ | endif
+augroup END
 
 " 検索設定
 set hlsearch
@@ -75,10 +101,15 @@ augroup fileTypeIndent
     au FileType html setlocal tabstop=1 softtabstop=1 shiftwidth=1
 augroup END
 
-" 補完設定
+" 補完設定 (コマンドライン補完: Vim 標準機能)
 set wildmenu
 set wildignorecase
-set wildmode=list,full
+if exists('+wildoptions')
+    set wildoptions=pum
+    silent! set wildoptions+=fuzzy
+endif
+set wildmode=full
+set pumheight=15
 
 " キーマップ基本
 let mapleader = "\<Space>"
