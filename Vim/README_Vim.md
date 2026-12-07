@@ -113,7 +113,7 @@ cp vimrc_alone ~/.vimrc
 
 ## Leader キー
 
-`<Space>` を Leader キーとして使用
+`<Space>` を Leader キーとして使用（Normal モードで `<Space>` を押して少し待つと `vim-which-key` でキーマップ一覧を表示）
 
 ## FZF (ファジー検索)
 
@@ -207,7 +207,7 @@ cp vimrc_alone ~/.vimrc
 | **lightline.vim** | カスタマイズ可能なステータスライン |
 | **lightline-bufferline** | タブラインにバッファ一覧表示 |
 
-## 遅延読み込み (`lazy.toml`: 24 プラグイン)
+## 遅延読み込み (`lazy.toml`: 25 プラグイン)
 
 ### LSP
 
@@ -267,3 +267,4 @@ cp vimrc_alone ~/.vimrc
 | ---------- | -------- | ---- |
 | **vim-matchup** | BufReadPost / BufNewFile / CursorMoved | 対応括弧・構文のハイライトとジャンプ |
 | **vim-highlightedyank** | TextYankPost | ヤンク範囲ハイライト |
+| **vim-which-key** | コマンド (`<Space>` 待機) | Leader キーマップ一覧ポップアップ表示 |

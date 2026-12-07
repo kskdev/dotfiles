@@ -211,3 +211,24 @@ hook_source = '''
 '''
 on_event = 'TextYankPost'
 repo = 'machakann/vim-highlightedyank'
+
+[[plugins]]
+hook_add = '''
+  nnoremap <silent> <Leader> :<C-u>WhichKey '<Space>'<CR>
+'''
+hook_source = '''
+  let g:which_key_sep = '->'
+'''
+hook_post_source = '''
+  let g:which_key_map = {
+        \ 'f': 'Files',
+        \ 'a': 'Rg grep',
+        \ 's': 'Buffer lines',
+        \ 'd': 'Buffers',
+        \ 'q': 'History',
+        \ 'w': 'Marks',
+        \ }
+  call which_key#register('<Space>', 'g:which_key_map')
+'''
+on_cmd = ['WhichKey']
+repo = 'liuchengxu/vim-which-key'
