@@ -1,11 +1,5 @@
 " fzf.vim 設定
 
-" FZF用PATH (deinでインストールされたfzf)
-let s:fzf_bin_dir = expand('~/.vim/dein/repos/github.com/junegunn/fzf/bin')
-if isdirectory(s:fzf_bin_dir)
-    let $PATH .= ':' . s:fzf_bin_dir
-endif
-
 " キーマップ
 nnoremap <Leader>a :Rg<CR>
 nnoremap <Leader>s :BLines<CR>

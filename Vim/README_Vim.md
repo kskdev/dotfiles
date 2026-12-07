@@ -180,6 +180,7 @@ cp vimrc_alone ~/.vimrc
 | キー | モード | 動作 | 説明 |
 | ---- | ------ | ---- | ---- |
 | `<C-k>` | Insert / Select | スニペット展開・移動 | スニペット展開または次のプレースホルダへ移動 |
+| `<C-Space>` | Insert | 補完手動起動 | カーソル位置で補完候補を強制表示 |
 | `<Tab>` | Insert | 次の候補 | 補完候補を下に移動 |
 | `<S-Tab>` | Insert | 前の候補 | 補完候補を上に移動 |
 | `<CR>` | Insert | 候補確定 | ポップアップで選択中の補完候補を確定 |
@@ -206,7 +207,7 @@ cp vimrc_alone ~/.vimrc
 | **lightline.vim** | カスタマイズ可能なステータスライン |
 | **lightline-bufferline** | タブラインにバッファ一覧表示 |
 
-## 遅延読み込み (`lazy.toml`: 23 プラグイン)
+## 遅延読み込み (`lazy.toml`: 24 プラグイン)
 
 ### LSP
 
@@ -225,6 +226,7 @@ cp vimrc_alone ~/.vimrc
 | **asyncomplete-file.vim** | asyncomplete 依存 | ファイルパス補完ソース |
 | **asyncomplete-necovim.vim** | asyncomplete 依存 | Vim script 補完アダプタ |
 | **neco-vim** | asyncomplete-necovim 依存 | Vim script 補完ソース |
+| **asyncomplete-neosnippet.vim** | asyncomplete 依存 | neosnippet.vim 連携スニペット補完ソース |
 
 ### スニペット・入力補助
 
@@ -238,7 +240,7 @@ cp vimrc_alone ~/.vimrc
 
 | プラグイン | 読み込み | 説明 |
 | ---------- | -------- | ---- |
-| **fzf** | コマンド / キー入力 | ファジーファインダー本体 |
+| **fzf** | コマンド / キー入力 | FZF 用 Vim ランタイム (バイナリはシステム側を利用) |
 | **fzf.vim** | fzf 依存 | FZF 用 Vim コマンド群 |
 | **fern.vim** | コマンド (`Fern`) | ファイルエクスプローラ |
 
