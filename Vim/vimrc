@@ -90,9 +90,9 @@ augroup END
 set bg=dark
 " プラグイン未インストール時はデフォルトにフォールバック
 try
-    colorscheme iceberg
+    colorscheme gruvbox
 catch /^Vim\%((\a\+)\)\=:E185/
-    " iceberg が見つからない場合はデフォルトを使用
+    " gruvbox が見つからない場合はデフォルトを使用
 endtry
 
 " ====================

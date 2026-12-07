@@ -1,6 +1,6 @@
 # Vim Configuration
 
-macOS および Linux 向けの Vim 設定ファイル
+macOS Linux および Windows 向けの Vim 設定ファイル
 
 - Linux環境用の Vim ソースビルドスクリプトも追加
 
@@ -8,11 +8,11 @@ macOS および Linux 向けの Vim 設定ファイル
 
 ```
 Vim/
-├── install.sh         # vimrc インストールスクリプト
+├── install.sh         # vimrc インストールスクリプト (macOS / Linux)
+├── install.ps1        # vimrc インストールスクリプト (Windows PowerShell)
 ├── build.sh           # Vimビルドスクリプト (Linux)
 │
 ├── vimrc              # エントリポイント
-├── vimrc_alone        # 旧版（単一ファイル版）※参照用
 ├── dein/
 │   ├── plugins.toml   # 即時読み込みプラグイン
 │   └── lazy.toml      # 遅延読み込みプラグイン
@@ -88,24 +88,34 @@ brew install git fzf ripgrep
 sudo apt install git fzf ripgrep
 ```
 
+### Windows (winget)
+
+```powershell
+winget install Git.Git junegunn.fzf BurntSushi.ripgrep.MSVC
+```
+
 ## インストール方法
+
+### macOS / Linux
 
 ```bash
 cd dotfiles/Vim
 ./install.sh
 ```
 
-vim を起動すると dein.vim が自動でプラグインをインストール
+### Windows (PowerShell)
 
-## 旧版からの移行
-
-`vimrc_alone` は旧版（単一ファイル版）として保持
-
-新版に問題がある場合は旧版を使用可能
-
-```bash
-cp vimrc_alone ~/.vimrc
+```powershell
+cd dotfiles\Vim
+.\install.ps1
 ```
+
+- `$HOME\_vimrc`（`HOME` 環境変数設定時は `$env:HOME\_vimrc`）および `$HOME\.vim\{dein,rc}` に上書きコピーし コピー先のみ改行コードを LF (UTF-8 BOM なし) に統一
+- Windows CUI での色表示のため コピー先 `_vimrc` のみに `termguicolors` 設定を追記
+- リポジトリ内の `vimrc` / `dein/` / `rc/` は変更しない
+- Windows ネイティブ Vim / gVim 向け（WSL や Git Bash の Vim は `./install.sh` を使用）
+
+vim を起動すると dein.vim が自動でプラグインをインストール
 
 ---
 
@@ -203,7 +213,7 @@ cp vimrc_alone ~/.vimrc
 | プラグイン | 説明 |
 | ---------- | ---- |
 | **dein.vim** | プラグインマネージャ |
-| **awesome-vim-colorschemes** | カラースキーム集 (iceberg 使用) |
+| **awesome-vim-colorschemes** | カラースキーム集 (gruvbox 使用) |
 | **lightline.vim** | カスタマイズ可能なステータスライン |
 | **lightline-bufferline** | タブラインにバッファ一覧表示 |
 

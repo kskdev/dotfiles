@@ -13,7 +13,7 @@ Generated with Antigravity.
 - **AGENTS/**: モデルプロバイダごとの配布用グローバルエージェント設定・スキル
 - **Git/**: Git の共通設定 エイリアス グローバルな ignore 設定
 - **Shell/**: zsh/bash の設定ファイル 便利なコマンド群
-- **Vim/**: Vim 設定 (dein.vim + asyncomplete.vim による Pure Vim script 補完対応 macOS/Linux 向け)
+- **Vim/**: Vim 設定 (dein.vim + asyncomplete.vim による Pure Vim script 補完対応 macOS/Linux/Windows 向け)
 - **Tmux/**: tmux の設定 (選択式テーマ対応)
 - **VScodeLike/**: `VScode/` と `Antigravity/` 用の設定と拡張機能リスト
 - **Ubuntu/**: Ubuntu 環境 (VM / Docker / GPU レンタルサーバ対応) の初期セットアップ用スクリプト
