@@ -62,19 +62,27 @@ set redrawtime=1500
 
 " 巨大ファイル (2MB 超) は描画・補完・差分処理を自動で軽量化
 let s:large_file_size = 2 * 1024 * 1024
+function! s:large_file_read_pre(file) abort
+    if getfsize(a:file) > s:large_file_size
+        let b:large_file = 1
+        let b:asyncomplete_enable = 0
+        let b:gitgutter_enabled = 0
+        let b:matchup_matchparen_enabled = 0
+        setlocal noswapfile noundofile foldmethod=manual
+    endif
+endfunction
+function! s:large_file_read_post() abort
+    if get(b:, 'large_file', 0)
+        setlocal syntax=off
+        if exists(':GitGutterBufferDisable')
+            silent! GitGutterBufferDisable
+        endif
+    endif
+endfunction
 augroup large_file_performance
     autocmd!
-    autocmd BufReadPre * if getfsize(expand('<afile>')) > s:large_file_size
-        \ | let b:large_file = 1
-        \ | let b:asyncomplete_enable = 0
-        \ | let b:gitgutter_enabled = 0
-        \ | let b:matchup_matchparen_enabled = 0
-        \ | setlocal noswapfile noundofile foldmethod=manual
-        \ | endif
-    autocmd BufReadPost * if get(b:, 'large_file', 0)
-        \ | setlocal syntax=off
-        \ | if exists(':GitGutterBufferDisable') | silent! GitGutterBufferDisable | endif
-        \ | endif
+    autocmd BufReadPre * call s:large_file_read_pre(expand('<afile>'))
+    autocmd BufReadPost * call s:large_file_read_post()
 augroup END
 
 " 検索設定

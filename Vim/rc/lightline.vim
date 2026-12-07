@@ -23,6 +23,7 @@ let g:lightline.component_function.filetype       = 'LightlineFiletype'
 let g:lightline.component_function.fileencoding   = 'LightlineFileencoding'
 let g:lightline.component_function.mode           = 'LightlineMode'
 let g:lightline.component_function.lsp            = 'LspServerStatusForStatusLine'
+let g:lightline.component_function.lsp_diag       = 'LspCurrentLineDiagnostic'
 
 " component_expand 定義
 let g:lightline.component_expand            = {}
@@ -35,7 +36,7 @@ let g:lightline.component_type.lsp        = 'right'
 
 " ステータスラインフォーマット
 let g:lightline.active         = {}
-let g:lightline.active.left    = [['mode', 'paste'], ['filename', 'readonly']]
+let g:lightline.active.left    = [['mode', 'paste'], ['filename', 'readonly'], ['lsp_diag']]
 let g:lightline.active.right   = [['lsp'], ['lineinfo']]
 let g:lightline.inactive       = {}
 let g:lightline.inactive.left  = [['mode', 'paste'], ['filename', 'readonly']]
@@ -80,6 +81,84 @@ endfunction
 function! LspServerStatusForStatusLine()
     return exists('*lsp#get_server_status') ? lsp#get_server_status() : ''
 endfunction
+
+let s:lsp_diag_version = 0
+
+function! s:format_diagnostic_message(diag, max_width) abort
+    let l:sev = get(a:diag, 'severity', 1)
+    let l:prefix = l:sev == 1 ? '[E] ' : l:sev == 2 ? '[W] ' : l:sev == 3 ? '[I] ' : '[H] '
+    let l:msg = substitute(get(a:diag, 'message', ''), '[\r\n\t]\+', ' ', 'g')
+    let l:msg = substitute(l:msg, '\s\{2,}', ' ', 'g')
+    let l:msg = trim(l:msg)
+    if empty(l:msg)
+        return ''
+    endif
+    let l:full = l:prefix . l:msg
+    if strchars(l:full) > a:max_width
+        return strcharpart(l:full, 0, max([a:max_width - 3, 1])) . '...'
+    endif
+    return l:full
+endfunction
+
+" 現在行の LSP 診断メッセージを取得 (Error 優先・ウィンドウ幅に合わせて短縮)
+function! LspCurrentLineDiagnostic() abort
+    if !get(g:, 'lsp_loaded', 0) || winwidth(0) < 60
+        return ''
+    endif
+    let l:bufnr = bufnr('%')
+    let l:lnum = line('.')
+    let l:max_width = min([60, max([20, winwidth(0) - 55])])
+    if get(b:, 'lightline_lsp_diag_ver', -1) == s:lsp_diag_version
+        \ && get(b:, 'lightline_lsp_diag_line', -1) == l:lnum
+        \ && get(b:, 'lightline_lsp_diag_width', -1) == l:max_width
+        return get(b:, 'lightline_lsp_diag_msg', '')
+    endif
+
+    let l:result = ''
+    if exists('*lsp#internal#diagnostics#state#_is_enabled_for_buffer')
+        \ && lsp#internal#diagnostics#state#_is_enabled_for_buffer(l:bufnr)
+        let l:uri = lsp#utils#get_buffer_uri(l:bufnr)
+        let l:by_server = lsp#internal#diagnostics#state#_get_all_diagnostics_grouped_by_server_for_uri(l:uri)
+        let l:cur_zero = l:lnum - 1
+        let l:best = {}
+        let l:best_sev = 99
+        for l:item in values(l:by_server)
+            for l:diag in get(get(l:item, 'params', {}), 'diagnostics', [])
+                let l:range = get(l:diag, 'range', {})
+                let l:start_line = get(get(l:range, 'start', {}), 'line', -1)
+                let l:end_line = get(get(l:range, 'end', {}), 'line', l:start_line)
+                if l:start_line <= l:cur_zero && l:cur_zero <= l:end_line
+                    let l:sev = get(l:diag, 'severity', 1)
+                    if l:sev < l:best_sev
+                        let l:best_sev = l:sev
+                        let l:best = l:diag
+                    endif
+                endif
+            endfor
+        endfor
+        if !empty(l:best)
+            let l:result = s:format_diagnostic_message(l:best, l:max_width)
+        endif
+    endif
+
+    let b:lightline_lsp_diag_ver = s:lsp_diag_version
+    let b:lightline_lsp_diag_line = l:lnum
+    let b:lightline_lsp_diag_width = l:max_width
+    let b:lightline_lsp_diag_msg = l:result
+    return l:result
+endfunction
+
+function! s:on_lsp_diagnostics_updated() abort
+    let s:lsp_diag_version += 1
+    if exists('g:loaded_lightline')
+        silent! call lightline#update()
+    endif
+endfunction
+
+augroup lightline_lsp_diagnostics
+    autocmd!
+    autocmd User lsp_diagnostics_updated call s:on_lsp_diagnostics_updated()
+augroup END
 
 " カラー定義 (現在のカラースキーマから自動取得)
 let g:lightline.colorscheme = 'mypalette'
