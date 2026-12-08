@@ -103,7 +103,7 @@ repo = 'junegunn/fzf.vim'
 # ====================
 [[plugins]]
 hook_add = '''
-  nnoremap <silent> <C-n> :Fern . -drawer -toggle<CR>
+  nnoremap <silent> <Leader>e :Fern . -drawer -toggle<CR>
 '''
 hook_source = '''
   source ~/.vim/rc/fern.vim
@@ -221,12 +221,19 @@ hook_source = '''
 '''
 hook_post_source = '''
   let g:which_key_map = {
-        \ 'f': 'Files',
-        \ 'a': 'Rg grep',
-        \ 's': 'Buffer lines',
-        \ 'd': 'Buffers',
-        \ 'q': 'History',
-        \ 'w': 'Marks',
+        \ 'e': '[Fern] explorer',
+        \ 'f': '[FZF] Files',
+        \ 'a': '[Rg] grep',
+        \ 's': '[FZF] Buffer lines',
+        \ 'd': '[FZF] Buffers',
+        \ 'q': '[FZF] History',
+        \ 'w': '[FZF] Marks',
+        \ 'g': {
+        \   'name': '+LSP',
+        \   'h': '[LSP] Hover',
+        \   'd': '[LSP] Definition',
+        \   'r': '[LSP] Rename',
+        \   },
         \ }
   call which_key#register('<Space>', 'g:which_key_map')
 '''

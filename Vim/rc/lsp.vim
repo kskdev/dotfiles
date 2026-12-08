@@ -36,6 +36,6 @@ augroup vimlsp_colors
 augroup END
 
 " LSP機能キーマップ
-nnoremap gh :LspHover<CR>
-nnoremap gd :LspDefinition<CR>
-nnoremap gr :LspRename<CR>
+nnoremap <Leader>gh :LspHover<CR>
+nnoremap <Leader>gd :LspDefinition<CR>
+nnoremap <Leader>gr :LspRename<CR>

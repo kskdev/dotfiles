@@ -3,7 +3,7 @@ let g:fern#disable_viewer_hide_cursor = 1
 
 function! s:fern_init() abort
   nnoremap <buffer> <silent> q :q<CR>
-  nnoremap <buffer> <silent> <C-n> :q<CR>
+  nnoremap <buffer> <silent> <Leader>e :q<CR>
   map <buffer> <silent> <C-x> <Plug>(fern-action-open:split)
   map <buffer> <silent> <C-v> <Plug>(fern-action-open:vsplit)
   map <buffer> <silent> y <Plug>(fern-action-yank:path)
