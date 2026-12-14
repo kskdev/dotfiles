@@ -109,19 +109,22 @@ augroup fileTypeIndent
     au FileType html setlocal tabstop=1 softtabstop=1 shiftwidth=1
 augroup END
 
-" 補完設定 (コマンドライン補完: Vim 標準機能)
+" 補完設定 (コマンドライン補完 / Insert 補完: 初回表示時は候補未選択)
 set wildmenu
 set wildignorecase
 if exists('+wildoptions')
     set wildoptions=pum
     silent! set wildoptions+=fuzzy
 endif
-set wildmode=full
+set wildmode=longest:full,full
+silent! set wildmode=noselect:full,full
+set completeopt=menuone
+silent! set completeopt+=noinsert,noselect
 set pumheight=15
 
 " キーマップ基本
 let mapleader = "\<Space>"
-inoremap <C-x><C-f> <C-X><C-F><C-P>
+inoremap <expr> <C-x><C-f> &completeopt =~# 'noselect' ? "\<C-x>\<C-f>" : "\<C-x>\<C-f>\<C-p>"
 inoremap <C-l> <Right>
 set timeoutlen=500
 set ttimeoutlen=10
