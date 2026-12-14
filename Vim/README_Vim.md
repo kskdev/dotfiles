@@ -18,6 +18,7 @@ Vim/
 │   └── lazy.toml      # 遅延読み込みプラグイン
 └── rc/
     ├── options.vim    # 基本設定
+    ├── gvim.vim       # gVim 専用設定 (ツールバー・メニューバー等非表示)
     ├── lsp.vim        # LSP設定
     ├── completion.vim # 補完設定 (asyncomplete)
     ├── fzf.vim        # FZF設定
