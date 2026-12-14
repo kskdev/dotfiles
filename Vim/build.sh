@@ -56,36 +56,29 @@ $SUDO apt-get -y install \
   build-essential \
   gettext \
   libtinfo-dev \
-  libncurses-dev \
-  libacl1-dev \
-  libgpm-dev \
-  libperl-dev \
-  python3-dev \
-  ruby-dev \
-  autoconf \
-  automake \
-  cproto
+  libncurses-dev
 
 # ソース取得
 echo "[CLONE] Vim source..."
-git clone https://github.com/vim/vim.git
-mv vim vim91
+git clone --depth 1 --branch "$VIM_VERSION" https://github.com/vim/vim.git vim91
 cd vim91
-git checkout "$VIM_VERSION"
 
 # ビルド
 echo "[BUILD] Configuring..."
 make distclean 2>/dev/null || true
 
-# CUI Only
+# CUI専用 (Pure Vim script 構成向け / GUI・X11・Wayland・スクリプト言語連携なし)
 ./configure \
   --prefix="$VIM_PREFIX" \
   --with-features=huge \
   --enable-gui=no \
+  --without-x \
+  --without-wayland \
   --with-tlib=ncursesw \
-  --enable-clipboard \
-  --enable-python3interp \
-  --with-python3-command=/usr/bin/python3 \
+  --disable-acl \
+  --disable-gpm \
+  --disable-cscope \
+  --disable-netbeans \
   --enable-fail-if-missing
 
 echo "[BUILD] Compiling..."
